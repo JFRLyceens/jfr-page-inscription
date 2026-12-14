@@ -304,8 +304,8 @@ button:focus-visible { outline: 2px solid #121727; outline-offset: 6px }
 .badge-brand small {
   margin-left: .82em;
   padding: .15em 0 .15em .82em;
-  border-left: 1px solid #ffffff59;
-  color: #a1cefa;
+  border-left: 1px solid #ffffff40;
+  color: #79ade3;
   font-size: .44em;
   font-weight: 500;
   letter-spacing: -.02em;
