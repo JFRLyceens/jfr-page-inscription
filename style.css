@@ -295,7 +295,7 @@ button:focus-visible { outline: 2px solid #121727; outline-offset: 6px }
   top: 50%;
   transform: translateY(-50%) rotate(180deg);
   writing-mode: vertical-rl;
-  font: 1.7em/1 Consolas, "Liberation Mono", monospace;
+  font: 1.6em/1 Consolas, "Liberation Mono", monospace;
   letter-spacing: .16em;
 }
 .programme-label, .event-date { color: rgb(255 255 255 / 80%) }
