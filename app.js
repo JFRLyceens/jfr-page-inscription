@@ -35,7 +35,7 @@ function restoreDraft() {
     for (const input of form.querySelectorAll('input[name]')) {
       const value = draft[input.name];
       if (typeof value !== 'string') continue;
-      if (input.type === 'radio') {
+      if (input.type === 'radio' || input.type === 'checkbox') {
         if (input.value === value) input.checked = true;
       } else {
         input.value = value.slice(0, input.maxLength);
@@ -87,23 +87,9 @@ function renderScreenLogo(source) {
   window.addEventListener('resize', draw);
 }
 
-for (const logo of document.querySelectorAll('.brand img, .badge-logo img')) {
-  if (logo.naturalWidth) renderScreenLogo(logo);
-  else logo.addEventListener('load', () => renderScreenLogo(logo), { once: true });
-}
-
-function decoratePass() {
-  const waves = document.getElementById('waves');
-  for (let i = 0; i <= 28; i++) {
-    const t = i / 28;
-    const curve = document.createElementNS(waves.namespaceURI, 'path');
-    curve.setAttribute('d', 'M160 ' + (156 + 55*t) +
-      ' C265 ' + (125 - 65*t) + ' 306 ' + (132 + 45*t) + ' 365 ' + (77 + 57*t) +
-      ' C392 ' + (52 + 100*t) + ' 456 ' + (106 - 67*t) + ' 515 ' + (90 + 20*t));
-    curve.setAttribute('opacity', .18 + .65*t);
-    waves.append(curve);
-  }
-}
+const logo = document.querySelector('.brand img');
+if (logo.naturalWidth) renderScreenLogo(logo);
+else logo.addEventListener('load', () => renderScreenLogo(logo), { once: true });
 
 // Fit the name and affiliation independently within the badge preview.
 function fit(block, initial, limit) {
@@ -116,23 +102,89 @@ function fit(block, initial, limit) {
   }
 }
 
+function updateSocialLink(name) {
+  const input = form.elements[name];
+  const link = document.getElementById(name);
+  const url = socialUrl(input.value, name === 'linkedin');
+  const message = name === 'linkedin'
+    ? 'Saisissez un lien vers votre profil LinkedIn.'
+    : 'Saisissez un lien valide vers votre profil.';
+  input.setCustomValidity(url === null ? message : '');
+  link.hidden = !url;
+  if (!url) {
+    link.removeAttribute('href');
+    link.querySelector('svg').replaceChildren();
+  } else if (link.href !== url) {
+    link.href = url;
+    link.setAttribute('aria-label', 'Agrandir le QR code de ' + link.hostname);
+    drawQRCode(link, url, ...networkIcon(link.hostname));
+  }
+  return url;
+}
+
+function updateContact(urls) {
+  const link = document.getElementById('contact');
+  const fields = form.elements;
+  document.getElementById('vcard-email-option').hidden = !fields.vcard.checked;
+  if (!fields.vcard.checked) fields.vcardEmail.checked = false;
+  const summary = document.getElementById('vcard-summary');
+  summary.hidden = !fields.vcard.checked;
+  summary.textContent = fields.vcardEmail.checked
+    ? 'Nom, affiliation, fonction, liens et e-mail visibles au scan.'
+    : 'Nom, affiliation, fonction et liens visibles au scan.';
+  link.hidden = !fields.vcard.checked || !(fields.firstName.value.trim() || fields.lastName.value.trim());
+  if (link.hidden) {
+    link.removeAttribute('href');
+    link.querySelector('svg').replaceChildren();
+    return;
+  }
+  const card = buildVCard(fields, urls);
+  const href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
+  if (link.href === href) return;
+  link.href = href;
+  drawQRCode(link, card, 'address-card', '#1857a4');
+}
+
 function updatePass() {
+  updateContact([updateSocialLink('linkedin'), updateSocialLink('social')]);
   for (const [name, placeholder] of defaults) {
     document.getElementById(name).textContent = form.elements[name].value.trim() || placeholder;
   }
   const role = form.elements.role.value;
   document.getElementById('badge-role').textContent = role || 'Participant';
   preview.dataset.role = role;
-  fit(person, 8.6, 11.6);
-  fit(affiliation, 4.15, 10.5);
+  // Give every footer code the same size, based on the densest visible one.
+  const links = preview.querySelectorAll('.social-links a:not([hidden])');
+  const modules = Math.max(0, ...Array.from(links, link => Number(link.dataset.modules)));
+  preview.style.setProperty('--qr-modules', modules);
+  fit(person, 8.6, links.length ? 10 : 11.6);
+  fit(affiliation, 4.15, links.length ? 8 : 10.5);
 }
 
-decoratePass();
-function alignQRCode() {
-  preview.style.setProperty('--qr-grid', 25 / window.devicePixelRatio + 'px');
-}
-alignQRCode();
-window.addEventListener('resize', alignQRCode);
+const site = document.querySelector('.sciencescope-qr');
+drawQRCode(site, site.href, 'sciencescope');
+
+const dialog = document.getElementById('qr-dialog');
+preview.addEventListener('click', event => {
+  const link = event.target.closest('.card a');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const action = dialog.querySelector('a');
+  action.href = link.href;
+  action.target = link.target;
+  action.rel = link.rel;
+  if (link.download) action.download = link.download;
+  else action.removeAttribute('download');
+  action.textContent = link.download ? 'Télécharger la fiche contact' : 'Ouvrir le lien';
+  dialog.querySelector('h2').textContent = link.download ? 'Fiche contact' : link.hostname.replace(/^www\./, '');
+  dialog.querySelector('.large-code').replaceChildren(link.querySelector('svg').cloneNode(true));
+  dialog.showModal();
+});
+dialog.querySelector('button').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  dialog.querySelector('a').removeAttribute('href');
+  dialog.querySelector('.large-code').replaceChildren();
+});
 restoreDraft();
 updatePass();
 document.fonts.ready.then(updatePass);
@@ -141,8 +193,8 @@ window.addEventListener('pageshow', updatePass);
 form.addEventListener('input', event => {
   event.target.setCustomValidity('');
   error.hidden = true;
-  saveDraft();
   updatePass();
+  saveDraft();
 });
 
 form.addEventListener('submit', async event => {

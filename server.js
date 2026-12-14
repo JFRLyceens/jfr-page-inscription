@@ -3,9 +3,11 @@ const { randomUUID } = require('node:crypto');
 const { readFileSync, mkdirSync } = require('node:fs');
 const { join, extname } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const { socialUrl } = require('./social-links');
 
 const assets = ['/index.html', '/app.js', '/style.css', '/assets/jfr.svg', '/assets/logo_sciencescope.svg',
-  '/assets/inter.woff2', '/assets/LICENSE-Inter.txt'];
+  '/assets/inter.woff2', '/assets/LICENSE-Inter.txt', '/assets/qrcode.js', '/assets/fa6-icons.js',
+  '/social-links.js', '/badge-qr.js'];
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
   '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 
@@ -17,12 +19,17 @@ function createServer(filename) {
     title TEXT NOT NULL, color TEXT NOT NULL, createdAt TEXT DEFAULT CURRENT_TIMESTAMP
   )`);
   // Keep historical roles intact. Validate the current choices on new registrations.
-  if (!db.prepare('PRAGMA table_info(registrations)').all().some(column => column.name === 'role')) {
+  const columns = db.prepare('PRAGMA table_info(registrations)').all().map(column => column.name);
+  if (!columns.includes('role')) {
     db.exec("ALTER TABLE registrations ADD COLUMN role TEXT CHECK(role IN ('Conférencier', 'Auditeur'))");
   }
+  if (!columns.includes('linkedin')) db.exec('ALTER TABLE registrations ADD COLUMN linkedin TEXT');
+  if (!columns.includes('social')) db.exec('ALTER TABLE registrations ADD COLUMN social TEXT');
+  if (!columns.includes('vcard')) db.exec('ALTER TABLE registrations ADD COLUMN vcard INTEGER NOT NULL DEFAULT 0');
+  if (!columns.includes('vcardEmail')) db.exec('ALTER TABLE registrations ADD COLUMN vcardEmail INTEGER NOT NULL DEFAULT 0');
   const save = db.prepare(`INSERT INTO registrations
-    (id, firstName, lastName, email, affiliation, title, color, role)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING`);
+    (id, firstName, lastName, email, affiliation, title, color, role, linkedin, social, vcard, vcardEmail)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING`);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -63,10 +70,16 @@ function createServer(filename) {
       if (!['Conférencier', 'Auditeur'].includes(body.role)) {
         return send(400, { error: 'Choisissez votre rôle à la conférence.' });
       }
+      const linkedin = socialUrl(body.linkedin, true);
+      const social = socialUrl(body.social);
+      if (linkedin === null || social === null) {
+        return send(400, { error: 'Vérifiez les liens vers vos réseaux sociaux.' });
+      }
       const color = body.role === 'Auditeur' ? 'gray' : 'blue';
       const id = randomUUID();
       const result = save.run(id, body.firstName.trim(), body.lastName.trim(), body.email.trim(),
-        body.affiliation.trim(), body.title.trim(), color, body.role);
+        body.affiliation.trim(), body.title.trim(), color, body.role, linkedin || null, social || null,
+        body.vcard === 'yes' ? 1 : 0, body.vcard === 'yes' && body.vcardEmail === 'yes' ? 1 : 0);
       if (!result.changes) return send(409, { error: 'Cette adresse e-mail est déjà inscrite à la conférence.' });
       send(201, { id });
     } catch (err) {
