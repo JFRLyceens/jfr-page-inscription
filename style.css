@@ -267,8 +267,8 @@ button:focus-visible { outline: 2px solid #121727; outline-offset: 6px }
 .art {
   display: flex;
   align-items: center;
-  gap: 2.3em;
-  padding-inline: 2.35em 3em;
+  gap: 1.3em;
+  padding-inline: 3.35em 3em;
   background: linear-gradient(112deg, #0002, transparent 70%, #fff1), var(--accent);
 }
 .card a {
@@ -289,6 +289,16 @@ button:focus-visible { outline: 2px solid #121727; outline-offset: 6px }
 .sciencescope-qr > svg > path { stroke-width: 1.28 }
 .sciencescope-qr .qr-background { fill: none }
 .sciencescope-qr:focus-visible { outline: 2px solid white; outline-offset: -3px }
+.programme-label {
+  position: absolute;
+  right: calc(100% + .15em);
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font: 2em/1 Consolas, "Liberation Mono", monospace;
+  letter-spacing: .2em;
+}
+.programme-label, .event-date { color: rgb(255 255 255 / 80%) }
 .event-info {
   display: flex;
   flex-direction: column;
@@ -319,7 +329,6 @@ button:focus-visible { outline: 2px solid #121727; outline-offset: 6px }
 .event-date {
   display: block;
   margin-top: .35em;
-  color: rgb(255 255 255 / 80%);
   font-size: .88em;
   font-weight: 450;
   letter-spacing: -.01em;
