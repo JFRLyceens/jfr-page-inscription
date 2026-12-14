@@ -12,6 +12,7 @@ const defaults = new Map(['firstName', 'lastName', 'affiliation'].map(key => {
 }));
 const draftKey = 'jfr-2027.registration.draft';
 const isGitHubPages = location.hostname.endsWith('.github.io');
+let showingBack = false;
 
 if (isGitHubPages) {
   submit.textContent = 'Aperçu uniquement · Inscriptions indisponibles';
@@ -124,35 +125,46 @@ function updateSocialLink(name) {
 
 function updateContact(urls) {
   const link = document.getElementById('contact');
+  const backLink = document.getElementById('contact-back');
   const fields = form.elements;
-  document.getElementById('vcard-email-option').hidden = !fields.vcard.checked;
+  document.getElementById('vcard-options').hidden = !fields.vcard.checked;
   if (!fields.vcard.checked) fields.vcardEmail.checked = false;
   const summary = document.getElementById('vcard-summary');
   summary.hidden = !fields.vcard.checked;
-  summary.textContent = fields.vcardEmail.checked
-    ? 'Nom, affiliation, fonction, liens et e-mail visibles au scan.'
-    : 'Nom, affiliation, fonction et liens visibles au scan.';
+  const included = ['nom', 'affiliation', 'fonction'];
+  if (fields.vcardLinks.checked) included.push('liens');
+  if (fields.vcardEmail.checked) included.push('e-mail');
+  summary.textContent = included.join(', ').replace(/^./, char => char.toUpperCase()) + ' visibles au scan.';
   link.hidden = !fields.vcard.checked || !(fields.firstName.value.trim() || fields.lastName.value.trim());
+  backLink.hidden = link.hidden;
   if (link.hidden) {
     link.removeAttribute('href');
     link.querySelector('svg').replaceChildren();
+    backLink.removeAttribute('href');
+    backLink.querySelector('svg').replaceChildren();
     return;
   }
   const card = buildVCard(fields, urls);
   const href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
-  if (link.href === href) return;
   link.href = href;
   drawQRCode(link, card, 'address-card', '#1857a4');
+  backLink.href = href;
+  drawQRCode(backLink, card, 'address-card', '#1857a4');
 }
 
 function updatePass() {
-  updateContact([updateSocialLink('linkedin'), updateSocialLink('social')]);
+  const urls = [updateSocialLink('linkedin'), updateSocialLink('social')];
+  updateContact(urls);
   for (const [name, placeholder] of defaults) {
     document.getElementById(name).textContent = form.elements[name].value.trim() || placeholder;
   }
   const role = form.elements.role.value;
   document.getElementById('badge-role').textContent = role || 'Participant';
   preview.dataset.role = role;
+  if (!form.elements.vcard.checked) showingBack = false;
+  preview.dataset.vcard = String(form.elements.vcard.checked && showingBack);
+  document.querySelector('.badge-front').inert = showingBack;
+  document.querySelector('.badge-back').inert = !showingBack;
   // Give every footer code the same size, based on the densest visible one.
   const links = preview.querySelectorAll('.social-links a:not([hidden])');
   const modules = Math.max(0, ...Array.from(links, link => Number(link.dataset.modules)));
@@ -167,7 +179,14 @@ drawQRCode(site, site.href, 'sciencescope');
 const dialog = document.getElementById('qr-dialog');
 preview.addEventListener('click', event => {
   const link = event.target.closest('.card a');
-  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!link) {
+    if (event.target.closest('.card') && form.elements.vcard.checked) {
+      showingBack = !showingBack;
+      updatePass();
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   const action = dialog.querySelector('a');
   action.href = link.href;
@@ -186,11 +205,13 @@ dialog.addEventListener('close', () => {
   dialog.querySelector('.large-code').replaceChildren();
 });
 restoreDraft();
+showingBack = form.elements.vcard.checked;
 updatePass();
 document.fonts.ready.then(updatePass);
 window.addEventListener('resize', updatePass);
 window.addEventListener('pageshow', updatePass);
 form.addEventListener('input', event => {
+  if (event.target === form.elements.vcard) showingBack = event.target.checked;
   event.target.setCustomValidity('');
   error.hidden = true;
   updatePass();

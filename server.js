@@ -27,9 +27,10 @@ function createServer(filename) {
   if (!columns.includes('social')) db.exec('ALTER TABLE registrations ADD COLUMN social TEXT');
   if (!columns.includes('vcard')) db.exec('ALTER TABLE registrations ADD COLUMN vcard INTEGER NOT NULL DEFAULT 0');
   if (!columns.includes('vcardEmail')) db.exec('ALTER TABLE registrations ADD COLUMN vcardEmail INTEGER NOT NULL DEFAULT 0');
+  if (!columns.includes('vcardLinks')) db.exec('ALTER TABLE registrations ADD COLUMN vcardLinks INTEGER NOT NULL DEFAULT 1');
   const save = db.prepare(`INSERT INTO registrations
-    (id, firstName, lastName, email, affiliation, title, color, role, linkedin, social, vcard, vcardEmail)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING`);
+    (id, firstName, lastName, email, affiliation, title, color, role, linkedin, social, vcard, vcardEmail, vcardLinks)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING`);
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -79,7 +80,8 @@ function createServer(filename) {
       const id = randomUUID();
       const result = save.run(id, body.firstName.trim(), body.lastName.trim(), body.email.trim(),
         body.affiliation.trim(), body.title.trim(), color, body.role, linkedin || null, social || null,
-        body.vcard === 'yes' ? 1 : 0, body.vcard === 'yes' && body.vcardEmail === 'yes' ? 1 : 0);
+        body.vcard === 'yes' ? 1 : 0, body.vcard === 'yes' && body.vcardEmail === 'yes' ? 1 : 0,
+        body.vcard === 'yes' && body.vcardLinks === 'yes' ? 1 : 0);
       if (!result.changes) return send(409, { error: 'Cette adresse e-mail est déjà inscrite à la conférence.' });
       send(201, { id });
     } catch (err) {

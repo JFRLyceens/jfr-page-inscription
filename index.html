@@ -52,13 +52,19 @@
           </div>
           <div class="contact-options">
             <label class="contact-option">
-              <input type="checkbox" name="vcard" value="yes" aria-controls="vcard-email-option vcard-summary" aria-describedby="vcard-summary">
+              <input type="checkbox" name="vcard" value="yes" aria-controls="vcard-options vcard-summary" aria-describedby="vcard-summary">
               vCard sur le badge
             </label>
-            <label class="contact-option" id="vcard-email-option" hidden>
+            <div id="vcard-options" class="contact-options" hidden>
+            <label class="contact-option">
               <input type="checkbox" name="vcardEmail" value="yes" aria-describedby="vcard-summary">
               Inclure mon e-mail
             </label>
+            <label class="contact-option">
+              <input type="checkbox" name="vcardLinks" value="yes" checked aria-describedby="vcard-summary">
+              Inclure les liens
+            </label>
+            </div>
             <small id="vcard-summary" hidden></small>
           </div>
           <fieldset>
@@ -82,7 +88,8 @@
     <aside class="preview" aria-label="Aperçu du badge" id="preview">
       <div class="holder">
         <div class="sleeve">
-          <article class="card">
+          <div class="badge-flipper">
+          <article class="card badge-front">
             <div class="art">
               <a class="sciencescope-qr" href="https://www.sciencescope.org/" target="_blank" rel="noopener noreferrer" aria-label="Programme – Agrandir le QR code de Sciencescope">
                 <span class="programme-label">PROGRAMME</span>
@@ -121,6 +128,17 @@
               </div>
             </footer>
           </article>
+          <article class="card badge-back" aria-label="Dos du badge">
+            <div class="back-brand">JFR <span>2027</span></div>
+            <div class="back-contact">
+              <small class="back-vcard-label">vCard</small>
+              <a id="contact-back" aria-label="Agrandir le QR code de ma fiche contact">
+                <svg aria-hidden="true"></svg>
+              </a>
+            </div>
+            <small class="back-event">Journées Francophones de la Recherche · Tokyo 2027</small>
+          </article>
+          </div>
         </div>
       </div>
       <div class="live"><span></span><span id="status">Aperçu en direct</span></div>

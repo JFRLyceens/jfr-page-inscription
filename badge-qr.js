@@ -106,7 +106,9 @@ function buildVCard(fields, urls) {
   if (fields.vcardEmail.checked && fields.email.value.trim()) {
     lines.push('EMAIL:' + escapeText(fields.email.value));
   }
-  for (const url of urls) if (url) lines.push('URL:' + url);
+  if (fields.vcardLinks.checked) {
+    for (const url of urls) if (url) lines.push('URL:' + url);
+  }
   lines.push('END:VCARD', '');
   return lines.map(foldVCardLine).join('\r\n');
 }
